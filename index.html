@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Fukuoka &gt;65 m² Furnished Housing Map &amp; Value Benchmark</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-light: #f8fafc; --bg-dark: #0b1120;
+      --card-light: #ffffff; --card-dark: #111827;
+      --fg-light: #0f172a; --fg-dark: #f1f5f9;
+      --muted-light: #475569; --muted-dark: #94a3b8;
+      --border-light: #cbd5e1; --border-dark: #1f2937;
+      --primary-light: #0f172a; --primary-dark: #38bdf8;
+      --primary-fg-light: #ffffff; --primary-fg-dark: #082f49;
+      --link-light: #1d4ed8; --link-dark: #60a5fa;
+
+      --background: var(--bg-light);
+      --card: var(--card-light);
+      --foreground: var(--fg-light);
+      --muted-foreground: var(--muted-light);
+      --border: var(--border-light);
+      --primary: var(--primary-light);
+      --primary-foreground: var(--primary-fg-light);
+      --link: var(--link-light);
+
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --background: var(--bg-dark);
+        --card: var(--card-dark);
+        --foreground: var(--fg-dark);
+        --muted-foreground: var(--muted-dark);
+        --border: var(--border-dark);
+        --primary: var(--primary-dark);
+        --primary-foreground: var(--primary-fg-dark);
+        --link: var(--link-dark);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --background: var(--bg-dark);
+      --card: var(--card-dark);
+      --foreground: var(--fg-dark);
+      --muted-foreground: var(--muted-dark);
+      --border: var(--border-dark);
+      --primary: var(--primary-dark);
+      --primary-foreground: var(--primary-fg-dark);
+      --link: var(--link-dark);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Standards-compliant scrollbar with legacy fallback */
+    .styled-scroll {
+      --sb-thumb: var(--muted-foreground);
+      --sb-track: var(--background);
+      scrollbar-color: var(--sb-thumb) var(--sb-track);
+      scrollbar-width: thin;
+    }
+    @supports not (scrollbar-color: auto) {
+      .styled-scroll { scrollbar-width: auto; }
+      .styled-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+      .styled-scroll::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 999px; }
+      .styled-scroll::-webkit-scrollbar-track { background: var(--sb-track); }
+    }
+
+    /* High-contrast Airbnb-style Leaflet markers */
+    .fuk-pin {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transform: translate(-50%, -100%);
+      transition: transform 140ms ease, box-shadow 140ms ease;
+      cursor: pointer;
+    }
+    .fuk-pin:hover, .fuk-pin.is-selected {
+      transform: translate(-50%, -105%) scale(1.12);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+      z-index: 900 !important;
+    }
+    .fuk-pin.is-selected {
+      outline: 3px solid rgba(255, 255, 255, 0.9);
+      outline-offset: 1px;
+    }
+    .fuk-pin.is-dimmed {
+      opacity: 0.22;
+      pointer-events: none;
+    }
+    .fuk-pin-tail {
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid currentColor;
+    }
+    .leaflet-tooltip.fuk-tip {
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .leaflet-tooltip-top.fuk-tip::before { border-top-color: var(--border); }
+
+    /* Responsive table with container query stacked cards */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(560px, 75vh);
+      container-type: inline-size;
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      --label-2: "Operator";
+      --label-3: "Size / Layout";
+      --label-4: "2p / 30d";
+      --label-5: "Rate / m²";
+      --label-6: "Furnishings";
+      --label-7: "Access & Dist.";
+      --label-8: "Links";
+    }
+    .compare-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--card);
+    }
+    .compare-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--card);
+      text-align: left;
+      font-weight: 600;
+    }
+    .compare-table tbody tr.is-selected th,
+    .compare-table tbody tr.is-selected td {
+      background: color-mix(in oklab, var(--primary) 12%, var(--card));
+    }
+    .compare-table tbody tr:hover th,
+    .compare-table tbody tr:hover td {
+      background: color-mix(in oklab, var(--foreground) 5%, var(--card));
+    }
+    @container (width < 680px) {
+      .compare-table, .compare-table thead, .compare-table tbody,
+      .compare-table tr, .compare-table th, .compare-table td { display: block; }
+      .compare-table thead { display: none; }
+      .compare-table tbody tr {
+        margin-block-end: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        overflow: hidden;
+      }
+      .compare-table tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        padding: 0.65rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--background);
+      }
+      .compare-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0.4rem 0.75rem;
+        border-bottom: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+        text-align: right;
+      }
+      .compare-table tbody td:last-child { border-bottom: none; }
+      .compare-table tbody td::before {
+        font-weight: 600;
+        color: var(--muted-foreground);
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .compare-table tbody td:nth-child(2)::before { content: var(--label-2); }
+      .compare-table tbody td:nth-child(3)::before { content: var(--label-3); }
+      .compare-table tbody td:nth-child(4)::before { content: var(--label-4); }
+      .compare-table tbody td:nth-child(5)::before { content: var(--label-5); }
+      .compare-table tbody td:nth-child(6)::before { content: var(--label-6); }
+      .compare-table tbody td:nth-child(7)::before { content: var(--label-7); }
+      .compare-table tbody td:nth-child(8)::before { content: var(--label-8); }
+    }
+    @media (forced-colors: active) {
+      .fuk-pin { border-color: CanvasText; }
+      .compare-table tbody tr.is-selected { outline: 2px solid Highlight; }
+    }
+  </style>
+</head>
+<body class="antialiased m-0 p-0">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Compact Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color:var(--border)">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-medium" style="color:var(--muted-foreground)">
+          <span>Fukuoka · Target Move-in: March 1, 2027</span>
+          <span aria-hidden="true">·</span>
+          <span>14 GSI-Geocoded Listings · 2 Guests / 30d Normalized</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">Fukuoka &gt;65 m² Furnished Housing Map &amp; Value Benchmark</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="px-3 py-1.5 rounded-lg border flex items-center gap-2" style="background:var(--card);border-color:var(--border)">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#dc2626" aria-hidden="true"></span>
+          <div>
+            <div style="color:var(--muted-foreground)" class="leading-none">Current MP Quote (47.4 m²)</div>
+            <div class="font-bold font-mono tabular-nums mt-0.5">¥268.5k/30d · ¥5,663/m²</div>
+          </div>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg border flex items-center gap-2" style="background:var(--card);border-color:var(--border)">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#059669" aria-hidden="true"></span>
+          <div>
+            <div style="color:var(--muted-foreground)" class="leading-none">Best Non-MP (&ge;67 m²)</div>
+            <div class="font-bold font-mono tabular-nums mt-0.5">¥234k–¥291k · ¥2.5k–¥4.3k/m²</div>
+          </div>
+        </div>
+        <button id="themeToggle" class="px-2.5 py-2 rounded-lg border font-semibold" style="background:var(--card);border-color:var(--border)" title="Toggle Light / Dark theme">🌓 Theme</button>
+      </div>
+    </header>
+
+    <!-- Single-Row Filter & Controls Bar -->
+    <section aria-label="Filters and map options" class="rounded-xl border px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs" style="background:var(--card);border-color:var(--border)">
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter properties">
+        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">All (14)</button>
+        <button data-filter="non-mp" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">★ Non-Modern-Projet (10)</button>
+        <button data-filter="mp" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">▲ Modern Projet (4)</button>
+        <button data-filter="value" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">Under ¥360k / mo</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="flex items-center gap-1.5 font-medium" style="color:var(--muted-foreground)">
+          Pin label:
+          <select id="labelMode" class="border rounded-lg px-2.5 py-1 text-xs font-medium" style="background:var(--background);color:var(--foreground);border-color:var(--border)">
+            <option value="price">Monthly ¥</option>
+            <option value="sqm">Size (m²)</option>
+            <option value="ppsqm">¥ / m²</option>
+            <option value="name">Short Name</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-1.5 font-medium" style="color:var(--muted-foreground)">
+          Basemap:
+          <select id="basemapMode" class="border rounded-lg px-2.5 py-1 text-xs font-medium" style="background:var(--background);color:var(--foreground);border-color:var(--border)">
+            <option value="street">Street (EN / JP)</option>
+            <option value="light">Clean Light Gray</option>
+            <option value="dark">Clean Dark Gray</option>
+            <option value="gsi">Japan GSI Pale (JP)</option>
+            <option value="sat">Satellite Imagery</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-1.5 font-medium" style="color:var(--muted-foreground)">
+          Sort:
+          <select id="sortMode" class="border rounded-lg px-2.5 py-1 text-xs font-medium" style="background:var(--background);color:var(--foreground);border-color:var(--border)">
+            <option value="ppsqm">Best ¥ / m²</option>
+            <option value="monthly">Lowest Monthly</option>
+            <option value="sqm">Largest m²</option>
+            <option value="dist">Closest to Current</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Main Hero Workspace: Live Leaflet Map + Tabbed Sidebar -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <section aria-label="Interactive street map" class="lg:col-span-7 xl:col-span-8 rounded-xl border overflow-hidden flex flex-col" style="background:var(--card);border-color:var(--border)">
+        <div class="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color:var(--border)">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="viewCentral" class="px-2.5 py-1 rounded-lg border font-semibold" style="background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)">Central Focus</button>
+            <button id="viewAll" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">All Fukuoka (14)</button>
+            <button id="toggleTransit" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">Subway: ON</button>
+            <button id="toggleRings" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">1–2 km Rings: ON</button>
+          </div>
+          <span class="hidden sm:inline" style="color:var(--muted-foreground)">Pinch or scroll to zoom to street level</span>
+        </div>
+
+        <div id="leafletMap" class="w-full flex-1 min-h-[440px] lg:min-h-[590px] z-0"></div>
+
+        <!-- Clean External Legend Bar -->
+        <div class="px-3 py-2 border-t text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border-color:var(--border)">
+          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-medium">
+            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#059669">★</span>Best-Value Non-MP</span>
+            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#2563eb">◆</span>Upscale Non-MP</span>
+            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#d97706">▲</span>Modern Projet (&ge;65m²)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#dc2626">●</span>Current (47.4m²)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#7c3aed">■</span>Outlying House</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1" style="color:var(--muted-foreground)">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded inline-block" style="background:#16a34a"></span>Nanakuma</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded inline-block" style="background:#ea580c"></span>Airport</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded inline-block" style="background:#7c3aed"></span>Nishitetsu</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Tabbed Sidebar -->
+      <aside class="lg:col-span-5 xl:col-span-4 rounded-xl border overflow-hidden flex flex-col lg:h-[680px]" style="background:var(--card);border-color:var(--border)">
+        <div class="grid grid-cols-2 border-b text-xs font-semibold" style="border-color:var(--border)" role="tablist">
+          <button id="tabInspector" role="tab" aria-selected="true" class="py-2.5 px-3 border-b-2">Selected Property</button>
+          <button id="tabList" role="tab" aria-selected="false" class="py-2.5 px-3 border-b-2">Ranked List (<span id="visibleCount">14</span>)</button>
+        </div>
+        <div id="panelInspector" class="p-4 flex-1 overflow-y-auto styled-scroll flex flex-col justify-between gap-4 text-xs">
+          <div id="detailCard" class="space-y-3.5"></div>
+          <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color:var(--border)">
+            <button id="prevProp" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color:var(--border)">← Previous</button>
+            <span id="propIndex" class="font-mono tabular-nums" style="color:var(--muted-foreground)">1 / 14</span>
+            <button id="nextProp" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color:var(--border)">Next →</button>
+          </div>
+        </div>
+        <div id="panelList" class="hidden flex-1 overflow-y-auto styled-scroll divide-y" style="border-color:var(--border)"></div>
+      </aside>
+    </div>
+
+    <!-- Price per m² Bar Chart -->
+    <section class="rounded-xl border p-4 space-y-3" style="background:var(--card);border-color:var(--border)">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Monthly Cost per m² (2 Guests · 30 Days) vs. Current Modern Projet Quote</h2>
+          <p class="text-xs mt-0.5" style="color:var(--muted-foreground)">Includes rent + admin + utilities + 2nd-guest fees. Click any bar to fly to that listing on the map.</p>
+        </div>
+        <div class="flex flex-wrap gap-3 text-xs font-medium">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:#dc2626"></span>Current MP: ¥5,663/m²</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block border-t-2 border-dotted" style="border-color:#059669"></span>Unfurnished Ropponmatsu: ~¥3,375/m²</span>
+        </div>
+      </div>
+      <div id="barChart" class="space-y-1.5 text-xs"></div>
+    </section>
+
+    <!-- Full Responsive Sortable Comparison Table -->
+    <section class="rounded-xl border p-4 space-y-3" style="background:var(--card);border-color:var(--border)">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="compare-caption" class="text-sm sm:text-base font-bold">Side-by-Side Comparison (Click any row to locate on map)</h2>
+        <span class="text-xs" style="color:var(--muted-foreground)">Click column headers to sort · Auto-stacks into cards on phones</span>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper styled-scroll rounded-lg border" style="border-color:var(--border)">
+        <table class="compare-table text-xs">
+          <caption class="sr-only">Comparison of 14 Fukuoka furnished housing options normalized to 2 guests for 30 days</caption>
+          <thead>
+            <tr style="color:var(--muted-foreground)">
+              <th scope="col" class="py-2.5 px-3 text-left border-b cursor-pointer" style="border-color:var(--border)" data-sort="name">Property</th>
+              <th scope="col" class="py-2.5 px-3 text-left border-b" style="border-color:var(--border)">Operator</th>
+              <th scope="col" class="py-2.5 px-3 text-right border-b cursor-pointer" style="border-color:var(--border)" data-sort="sqm">Size / Layout</th>
+              <th scope="col" class="py-2.5 px-3 text-right border-b cursor-pointer" style="border-color:var(--border)" data-sort="monthly">2p / 30d</th>
+              <th scope="col" class="py-2.5 px-3 text-right border-b cursor-pointer" style="border-color:var(--border)" data-sort="ppsqm">¥ / m²</th>
+              <th scope="col" class="py-2.5 px-3 text-left border-b" style="border-color:var(--border)">Furnishings</th>
+              <th scope="col" class="py-2.5 px-3 text-left border-b cursor-pointer" style="border-color:var(--border)" data-sort="dist">Access &amp; Dist.</th>
+              <th scope="col" class="py-2.5 px-3 text-right border-b" style="border-color:var(--border)">Links</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody" class="divide-y" style="border-color:var(--border)"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Collapsible Quote Audit & March 2027 Tips -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <details class="rounded-xl border p-3.5" style="background:var(--card);border-color:var(--border)">
+        <summary class="font-bold text-sm cursor-pointer select-none">Why Modern Projet's Extension Quote Is Overpriced (Line-by-Line Audit)</summary>
+        <ul class="mt-3 space-y-2 list-disc pl-4" style="color:var(--muted-foreground)">
+          <li><strong style="color:var(--foreground)">Missed their own 3–7 month tier (+¥37,100):</strong> Dec 17 → Apr 1 is 106 days (~3.5 months), yet they billed ¥7,000/day (1–3 mo rate) instead of their published ¥6,650/day rate on W&amp;M.</li>
+          <li><strong style="color:var(--foreground)">¥51,150/month in stacked surcharges:</strong> ¥1,100/day utilities (¥34,100/mo) + ¥550/day 2nd-person surcharge (¥17,050/mo) on top of base rent &amp; ¥300/day admin.</li>
+          <li><strong style="color:var(--foreground)">65–75% markup over the same building's normal rent:</strong> Regular unfurnished 2LDKs in <em>MODERN PALAZZO Ropponmatsu noblesse</em> rent for ¥152k–¥167k/month (vs. ¥268.5k–¥277.5k/mo quoted).</li>
+          <li><strong style="color:var(--foreground)">Better alternatives at the same price:</strong> For ¥270k/mo all-in, <em>Insignia Watanabe-dori</em> offers 68.25 m² (+44% bigger), brand-new May 2026 build, ¥0 admin/extra-guest fees, and negotiable rent.</li>
+        </ul>
+      </details>
+      <details class="rounded-xl border p-3.5" style="background:var(--card);border-color:var(--border)">
+        <summary class="font-bold text-sm cursor-pointer select-none">March 1, 2027 Move-In Checklist (Japan Peak Moving Season)</summary>
+        <ul class="mt-3 space-y-2 list-disc pl-4" style="color:var(--muted-foreground)">
+          <li><strong style="color:var(--foreground)">Inquire mid-to-late January 2027:</strong> March is Japan's peak relocation month (<em>引っ越しシーズン</em>). Monthly operators confirm availability 30–60 days ahead.</li>
+          <li><strong style="color:var(--foreground)">Shortlist to contact first:</strong> (1) <strong>UBIQS</strong> (Insignia 68.25 m², ask about rent negotiation &amp; sofa), (2) <strong>Unito</strong> (Yakuin 67.2 m² with sectional sofa), (3) <strong>株式会社357</strong> (Kiyokawa 93 m² 4LDK house — verify utilities &amp; 2nd-guest fee).</li>
+          <li><strong style="color:var(--foreground)">Watch seasonal surcharges:</strong> Listings like <em>Linkcasa Atago</em> note a potential +¥2,500/day high-season fee in peak periods.</li>
+          <li><strong style="color:var(--foreground)">3+ month stay alternative:</strong> If staying 3–6+ months from March, leasing a nicer unfurnished 70 m² condo + furniture subscription (<em>subsclife</em> / <em>CLAS</em>) can beat monthly-mansion pricing with far nicer furniture.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const CURRENT_POS = { lat: 33.578636, lon: 130.375900 };
+
+    const CAT_STYLE = {
+      best:     { color: "#059669", shape: "★", label: "Best-Value Non-MP" },
+      upscale:  { color: "#2563eb", shape: "◆", label: "Upscale Non-MP" },
+      mp:       { color: "#d97706", shape: "▲", label: "Modern Projet" },
+      current:  { color: "#dc2626", shape: "●", label: "Current Benchmark" },
+      outlying: { color: "#7c3aed", shape: "■", label: "Outlying House" }
+    };
+
+    const TRANSIT_LINES = [
+      {
+        name: "Nanakuma Line", color: "#16a34a",
+        pts: [[33.57411,130.36955],[33.57742,130.37707],[33.57727,130.38686],[33.58054,130.39676],[33.58170,130.40181],[33.58391,130.40513],[33.58860,130.40238],[33.59132,130.41154],[33.58992,130.41957]]
+      },
+      {
+        name: "Airport Line", color: "#ea580c",
+        pts: [[33.58371,130.32510],[33.58091,130.34003],[33.58136,130.34834],[33.58373,130.35946],[33.59022,130.37024],[33.59011,130.37876],[33.58908,130.39036],[33.59126,130.39863],[33.59473,130.40641],[33.59434,130.41432],[33.59000,130.42101]]
+      },
+      {
+        name: "Hakozaki Line", color: "#2563eb",
+        pts: [[33.59473,130.40641],[33.59797,130.40972],[33.60223,130.41408]]
+      },
+      {
+        name: "Nishitetsu Omuta Line", color: "#7c3aed",
+        pts: [[33.58925,130.39942],[33.58244,130.40167],[33.57398,130.40597],[33.56724,130.41450],[33.55920,130.42647],[33.55206,130.44334],[33.54740,130.46185]]
+      }
+    ];
+
+    const PROPERTIES = [
+      {
+        id: "insignia", name: "インシグニア渡辺通り 206/406 (F-Type)", short: "Insignia F-Type",
+        operator: "株式会社UBIQS", isMP: false, category: "best",
+        address: "福岡市中央区高砂1丁目17-33", station: "Watanabe-dori Stn (6 min)",
+        lat: 33.580299, lon: 130.406998, sqm: 68.25, layout: "1SLDK (WIC)", built: "May 2026",
+        guests: 5, beds: "2 double + 1 single mattress", monthly2p: 270000,
+        priceNote: "¥9,000/day ALL-IN: ¥0 admin, ¥0 utilities (no cap stated), ¥0 extra-guest fee up to 5! Tagged rent-negotiable.",
+        initialFees: "¥19,800 cleaning (min stay 1 month)",
+        furnishing: "Warm minimalist modern — brand-new 2026 condo, 6-seat walnut dining set, open island kitchen, art & plants.",
+        furnishingTier: "Stylish (No Sofa)", furnishingScore: 4,
+        pros: ["+44% bigger than current for same ~¥270k/mo", "Zero admin, utility & extra-guest fees", "Brand-new May 2026 + rent negotiable"],
+        watchouts: ["No sofa (dining chairs serve as main seating)", "Pets not listed as allowed"],
+        pets: "No", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1451708"
+      },
+      {
+        id: "unito", name: "unito residence 博多天神サウス 305", short: "unito Yakuin",
+        operator: "株式会社Unito", isMP: false, category: "best",
+        address: "福岡市中央区薬院1丁目15-13", station: "Yakuin Stn (5 min)",
+        lat: 33.583199, lon: 130.399506, sqm: 67.20, layout: "2LDK", built: "Mar 2002 (Renov.)",
+        guests: 7, beds: "3 double + 1 double sofa bed", monthly2p: 291360,
+        priceNote: "¥9,712/day ALL-IN (¥9,000 rent + ¥712 service fee; utilities & Wi-Fi incl., no extra-guest fee up to 7).",
+        initialFees: "¥52,635 (¥20k cleaning + ¥32,635 guarantee)",
+        furnishing: "Bright stylish contemporary — warm wood flooring, large grey sectional sofa, wood dining table, hotel-like decor.",
+        furnishingTier: "Stylish Modern", furnishingScore: 4,
+        pros: ["Prime Yakuin 5-min walk + proper sectional sofa", "All-inclusive (utilities & Wi-Fi), up to 7 guests", "Re-rent discount available if traveling"],
+        watchouts: ["Higher upfront fee (¥52,635)", "Older 2002 building (interior renovated)"],
+        pets: "No", url: "https://monthly.homes.jp/room_type_id-000081800001090001"
+      },
+      {
+        id: "y-tbt", name: "Yマンスリー博多TBT (Detached House)", short: "Y-Monthly TBT",
+        operator: "株式会社357", isMP: false, category: "best",
+        address: "福岡市中央区清川3丁目26-25-1", station: "Nishitetsu Hirao Stn (10 min)",
+        lat: 33.577740, lon: 130.410843, sqm: 93.14, layout: "4LDK House", built: "Unlisted (Renov.)",
+        guests: 10, beds: "Semi-double & double beds", monthly2p: 234000,
+        priceNote: "¥210,000 rent + ~¥24,000 utilities (¥800/d). Lowest ¥/m² in central Fukuoka—confirm exact 2nd-guest fee.",
+        initialFees: "¥11,000 cleaning (min stay 15 days)",
+        furnishing: "Stylish modern — warm wood floors, track spotlights, large dark-wood dining table, long sectional sofa, wall TV.",
+        furnishingTier: "Stylish Modern", furnishingScore: 4,
+        pros: ["Massive 93.14 m² whole house in Chuo-ku", "Best space value (~¥2,512/m²)", "Stylish interior with long sectional sofa & parking"],
+        watchouts: ["10-min walk to Nishitetsu Hirao (not subway)", "Confirm utility & extra-guest fee directly"],
+        pets: "Inquire", url: "https://www.good-monthly.com/detail/?bukken_no=240322"
+      },
+      {
+        id: "current", name: "MP 六本松noblesse 601 (Current)", short: "Current MP",
+        operator: "Modern Projet", isMP: true, category: "current",
+        address: "福岡市中央区六本松2丁目11-10", station: "Ropponmatsu Stn (3 min)",
+        lat: 33.578636, lon: 130.375900, sqm: 47.41, layout: "2LDK", built: "Apr 2025",
+        guests: 4, beds: "2 single beds", monthly2p: 268500,
+        priceNote: "Quoted ¥948,700 for 106d (¥8,950/d = ¥268.5k/30d; ¥277.5k/31d). Missed own 3–7m discount (¥6,650/d).",
+        initialFees: "¥15,400–¥26,400 cleaning (extension ¥0)",
+        furnishing: "Basic / poor quality. Unfurnished rent in this exact building is only ¥152k–¥167k/mo.",
+        furnishingTier: "Basic / Poor", furnishingScore: 2,
+        pros: ["3 min to Ropponmatsu Stn & Ohori Park", "Pet-friendly, built April 2025"],
+        watchouts: ["Poor furnishings for ¥5,663/m²", "¥51,150/mo stacked utility + 2nd-guest fees"],
+        pets: "Yes (+¥5,500)", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1126148"
+      },
+      {
+        id: "mp-hills", name: "MA 六本松ヒルズ", short: "MA Hills",
+        operator: "Modern Projet", isMP: true, category: "mp",
+        address: "福岡市中央区六本松3丁目6-7", station: "Sakurazaka (6m) / Ropponmatsu (7m)",
+        lat: 33.578285, lon: 130.382004, sqm: 65.50, layout: "3LDK", built: "Jun 2024",
+        guests: 5, beds: "Single beds", monthly2p: 313500,
+        priceNote: "1–3m (2 guests): ¥8,500 rent + ¥300 admin + ¥1,100 util + ¥550 2nd guest = ¥10,450/d (3–7m: ¥300,750).",
+        initialFees: "¥18,700–¥29,700 cleaning",
+        furnishing: "Basic Nitori-style — clean 2024 build & nice kitchen, but small beige 2-seater sofa & minimal budget furniture.",
+        furnishingTier: "Basic (MP)", furnishingScore: 2,
+        pros: ["Same Ropponmatsu neighborhood & pet-friendly", "Newer 2024 3LDK layout"],
+        watchouts: ["Same basic Modern Projet furnishings", "¥51k/mo stacked utility + extra-guest fees"],
+        pets: "Yes (+¥5,500)", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1148571"
+      },
+      {
+        id: "mp-daimyo", name: "MP 大名【3LDK】", short: "MP Daimyo",
+        operator: "Modern Projet", isMP: true, category: "mp",
+        address: "福岡市中央区大名1丁目7-3", station: "Akasaka Stn (5 min)",
+        lat: 33.585392, lon: 130.391602, sqm: 92.79, layout: "3LDK", built: "Feb 2019",
+        guests: 6, beds: "1 double + 2 single beds", monthly2p: 358500,
+        priceNote: "1–3m (2 guests): ¥10,000 rent + ¥300 admin + ¥1,100 util + ¥550 2nd guest = ¥11,950/d (3–7m: ¥343,500).",
+        initialFees: "¥18,700–¥29,700 cleaning",
+        furnishing: "Huge 21.6-jo LDK but visibly sparse/basic — plain black faux-leather 2-seater sofa, glass table & basic dining set.",
+        furnishingTier: "Sparse/Basic (MP)", furnishingScore: 2,
+        pros: ["Massive 92.79 m² in prime Daimyo/Akasaka", "Reasonable ¥3,864/m² + pet-friendly"],
+        watchouts: ["Visibly sparse budget Modern Projet furniture", "2019 build + extra-guest surcharge"],
+        pets: "Yes (+¥5,500)", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1088056"
+      },
+      {
+        id: "mp-yakuin-court", name: "MA 薬院court", short: "MA Yakuin",
+        operator: "Modern Projet", isMP: true, category: "mp",
+        address: "福岡市中央区薬院2丁目19-31", station: "Yakuin-odori Stn (8 min)",
+        lat: 33.582157, lon: 130.392410, sqm: 78.90, layout: "2LDK Maisonette", built: "May 2026",
+        guests: 6, beds: "2 double beds", monthly2p: 508500,
+        priceNote: "1–3m (2 guests): ¥15,000 rent + ¥300 admin + ¥1,100 util + ¥550 2nd guest = ¥16,950/d (3–7m: ¥486,000).",
+        initialFees: "¥24,200–¥35,200 cleaning",
+        furnishing: "Modern designer (by far Modern Projet's nicest interior) — steel-wood staircase, modular L-sofa, dark kitchen.",
+        furnishingTier: "Designer (MP)", furnishingScore: 5,
+        pros: ["Brand-new May 2026 architectural maisonette", "Genuinely stylish designer furniture + pet-friendly"],
+        watchouts: ["Very pricey at ¥508.5k/mo (¥6,445/m²)", "Still stacks extra-guest & utility fees"],
+        pets: "Yes (+¥5,500)", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1476253"
+      },
+      {
+        id: "tenjin-place", name: "天神プレイス サービスアパートメント 3ベッド", short: "Tenjin Place",
+        operator: "株式会社ワイ・エム天神", isMP: false, category: "upscale",
+        address: "福岡市中央区今泉1丁目2-20", station: "Tenjin-Minami (5m) / Nishitetsu Tenjin (7m)",
+        lat: 33.585041, lon: 130.400497, sqm: 69.99, layout: "2LDK Corner", built: "Mar 2008",
+        guests: 4, beds: "2 semi-double + 1 single", monthly2p: 480000,
+        priceNote: "¥16,000/day ALL-IN: utilities incl. (up to ¥30k/mo), ¥0 initial/cleaning fee, weekly housekeeping incl., 24h security.",
+        initialFees: "¥0 (included in rent; min stay 4 nights)",
+        furnishing: "Clean classic hotel-grade serviced apartment — white leather sofa, desk, dining set, hotel linens, full cookware.",
+        furnishingTier: "Hotel-Grade", furnishingScore: 4,
+        pros: ["Weekly housekeeping + 24h manned security included", "¥0 initial/cleaning fees + prime Tenjin location"],
+        watchouts: ["High monthly cost (¥480k/mo)", "Classic 2008 condo finish rather than trendy"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=59884"
+      },
+      {
+        id: "r-hakata-97", name: "Rマンスリー博多30 (2LDK 97m²)", short: "R-Hakata 97m²",
+        operator: "Leading PM / 株式会社357", isMP: false, category: "upscale",
+        address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata (7m) / Gofukumachi (7m)",
+        lat: 33.598179, lon: 130.402695, sqm: 97.00, layout: "2LDK", built: "Jan 2020",
+        guests: 10, beds: "2 double + 2 futons + sofa bed", monthly2p: 510000,
+        priceNote: "¥510,000/30d with ¥0 initial on LIFULL HOME'S; Good Monthly lists 96.15 m² at ~¥585,900/30d for 2 guests.",
+        initialFees: "¥0 on HOME'S (¥11k–¥22k on Good Monthly)",
+        furnishing: "Luxury dark-wood designer — floor-to-ceiling windows, upscale hardwood dining table, lounge sofa, hanging egg chair.",
+        furnishingTier: "Luxury Designer", furnishingScore: 5,
+        pros: ["Largest & most luxurious condo (97 m²)", "Lower ¥/m² than your current 47 m² MP quote!"],
+        watchouts: ["¥510k+/mo total budget", "Slightly north near Hakata Port / Nakasu"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=164726"
+      },
+      {
+        id: "r-hakata-65", name: "Rマンスリー博多30 (1LDK 65.85m²)", short: "R-Hakata 66m²",
+        operator: "株式会社357", isMP: false, category: "upscale",
+        address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata (7m) / Gofukumachi (7m)",
+        lat: 33.598179, lon: 130.402695, displayLat: 33.59855, displayLon: 130.40410,
+        sqm: 65.85, layout: "1LDK", built: "Jan 2020",
+        guests: 8, beds: "Double, twin + sofa bed", monthly2p: 465900,
+        priceNote: "¥420k rent + ¥21k util + ¥9.9k admin + ¥15k 2nd guest = ¥465,900/30d (same building as 97 m² unit).",
+        initialFees: "¥11,000 cleaning (+¥11k contract, waived campaign)",
+        furnishing: "Stylish contemporary — bright open island kitchen, dark modern sofa, dining table, large windows.",
+        furnishingTier: "Stylish Modern", furnishingScore: 4,
+        pros: ["Sleek 2020 build with open island kitchen", "15-day minimum stay flexibility"],
+        watchouts: ["Only ¥44k less than the 97 m² unit in same building", "High ¥7,075/m²"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=164725"
+      },
+      {
+        id: "y-fukuoka-19", name: "Yマンスリー福岡19", short: "Y-Fukuoka 19",
+        operator: "株式会社357", isMP: false, category: "upscale",
+        address: "福岡市中央区舞鶴1丁目9-36", station: "Tenjin Stn (3 min walk!)",
+        lat: 33.592209, lon: 130.395157, sqm: 78.20, layout: "3LDK", built: "Feb 2019",
+        guests: 8, beds: "Double & twin beds", monthly2p: 522900,
+        priceNote: "¥477k rent + ¥21k util + ¥9.9k admin + ¥15k 2nd guest = ¥522,900/30d. Prime 3-min walk to Tenjin Stn.",
+        initialFees: "¥19,800 (¥11k cleaning + ¥8.8k bedding)",
+        furnishing: "Clean modern — bright contemporary bedrooms, clean white bath, recessed-lit dining/living space.",
+        furnishingTier: "Clean Modern", furnishingScore: 4,
+        pros: ["Unbeatable 3-min walk to Tenjin Stn", "Spacious 78.2 m² 3LDK layout"],
+        watchouts: ["High monthly total (~¥523k/mo)", "Charges ¥500/d extra-guest fee"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=164689"
+      },
+      {
+        id: "linkcasa", name: "Linkcasa愛宕", short: "Linkcasa Atago",
+        operator: "株式会社GP", isMP: false, category: "outlying",
+        address: "福岡市西区愛宕4丁目18-37", station: "Muromi Stn (15m) + Free Garage",
+        lat: 33.586742, lon: 130.337234, sqm: 82.00, layout: "1LDK (2-Floor)", built: "Nov 2026",
+        guests: 8, beds: "2 double/semi-double + 2 sofa beds", monthly2p: 459000,
+        priceNote: "¥15,000/d (up to 2 guests) + ¥300/d telecom = ¥459k/30d, utilities incl. High-season +¥2,500/d possible in March.",
+        initialFees: "¥42,500 (¥22.5k cleaning + ¥20k linen); min 25d",
+        furnishing: "Sharp brand-new contemporary — island kitchen w/ bar stools, charcoal/wood-frame sofas, smart TV, track lighting.",
+        furnishingTier: "Stylish Modern", furnishingScore: 5,
+        pros: ["Brand-new Nov 2026 designer interior", "82 m² + free private garage parking"],
+        watchouts: ["15 min walk from Muromi Stn (suburban west)", "Possible +¥2,500/d peak-season surcharge in March"],
+        pets: "No", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1508946"
+      },
+      {
+        id: "grace-ohashi", name: "グレース・マンスリー 南大橋 CC/BC", short: "Grace Ohashi",
+        operator: "グレース株式会社", isMP: false, category: "outlying",
+        address: "福岡市南区南大橋1丁目29-7", station: "Ohashi Stn (20m) / Bus 2m + 2 Parking",
+        lat: 33.551697, lon: 130.420822, sqm: 71.00, layout: "3LDK / 3SLDK House", built: "Feb 2024",
+        guests: 16, beds: "3 semi-double + 5 futons", monthly2p: 561000,
+        priceNote: "¥16,500 rent + ¥2,200 util/futon = ¥561k/30d (up to 5 guests; util cap ¥60k/mo). Guarantor required.",
+        initialFees: "¥44,000 cleaning (min stay 7 days)",
+        furnishing: "Bright light-wood Nordic family house; clean 2024 build geared toward large group/minpaku stays.",
+        furnishingTier: "Group / Standard", furnishingScore: 3,
+        pros: ["Detached 2024 house with 2 parking spaces & gas dryer"],
+        watchouts: ["Overpriced for 2–4 people (¥7,901/m²)", "Guarantor required + 20 min from station"],
+        pets: "No", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1059249"
+      },
+      {
+        id: "grace-yahata", name: "グレース・マンスリー 南八幡", short: "Grace Yahata",
+        operator: "グレース株式会社", isMP: false, category: "outlying",
+        address: "福岡市博多区南八幡町2丁目8-6", station: "Zasshonokuma Stn (10m) + 2 Parking",
+        lat: 33.547707, lon: 130.455093, sqm: 85.90, layout: "4LDK House", built: "Feb 2024",
+        guests: 16, beds: "4 semi-double + 6 futons", monthly2p: 561000,
+        priceNote: "¥16,500 rent + ¥2,200 util/futon = ¥561k/30d (up to 5 guests). Guarantor required.",
+        initialFees: "¥44,000 cleaning (min stay 7 days)",
+        furnishing: "Functional group-house styling (white faux-leather sofa, bright accent curtains, basic dining set).",
+        furnishingTier: "Group / Basic", furnishingScore: 2,
+        pros: ["85.9 m² 4LDK detached house with 2 parking spots"],
+        watchouts: ["¥561k/mo + ¥44k cleaning + guarantor required", "Far south suburban location (8+ km from Ropponmatsu)"],
+        pets: "No", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1130582"
+      }
+    ];
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    PROPERTIES.forEach(p => {
+      p.ppsqm = Math.round(p.monthly2p / p.sqm);
+      p.distKm = haversineKm(CURRENT_POS.lat, CURRENT_POS.lon, p.lat, p.lon);
+    });
+
+    // Initialize Leaflet Map
+    const map = L.map("leafletMap", { zoomControl: true, scrollWheelZoom: true }).setView([33.5845, 130.3945], 14);
+    L.control.scale({ metric: true, imperial: false }).addTo(map);
+
+    const BASEMAPS = {
+      street: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19, attribution: "Tiles © Esri — Street Map"
+      }),
+      light: L.layerGroup([
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 })
+      ]),
+      dark: L.layerGroup([
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 })
+      ]),
+      gsi: L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+        maxZoom: 18, attribution: "地理院タイル (GSI Japan)"
+      }),
+      sat: L.layerGroup([
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 })
+      ])
+    };
+    let activeBasemap = BASEMAPS.street.addTo(map);
+
+    // Transit lines overlay
+    const transitGroup = L.layerGroup().addTo(map);
+    TRANSIT_LINES.forEach(line => {
+      L.polyline(line.pts, { color: "#ffffff", weight: 5, opacity: 0.75 }).addTo(transitGroup);
+      L.polyline(line.pts, { color: line.color, weight: 2.8, opacity: 0.9 }).addTo(transitGroup);
+      line.pts.forEach(pt => {
+        L.circleMarker(pt, { radius: 3.5, color: line.color, fillColor: "#ffffff", fillOpacity: 1, weight: 2 }).addTo(transitGroup);
+      });
+    });
+
+    // 1 km & 2 km radius rings around current Ropponmatsu apartment
+    const ringsGroup = L.layerGroup().addTo(map);
+    [1000, 2000].forEach(r => {
+      L.circle([CURRENT_POS.lat, CURRENT_POS.lon], {
+        radius: r, color: "#dc2626", weight: 1.5, dashArray: "6,5", fill: false, opacity: 0.6
+      }).addTo(ringsGroup);
+    });
+
+    // State
+    let activeFilter = "all";
+    let labelMode = "price";
+    let sortMode = "ppsqm";
+    let selectedId = "insignia";
+    let showTransit = true;
+    let showRings = true;
+    const markers = new Map();
+
+    function getFilteredProps() {
+      const arr = PROPERTIES.filter(p => {
+        if (activeFilter === "non-mp") return !p.isMP;
+        if (activeFilter === "mp") return p.isMP;
+        if (activeFilter === "value") return p.monthly2p <= 360000;
+        return true;
+      });
+      return arr.sort((a, b) => {
+        if (sortMode === "ppsqm") return a.ppsqm - b.ppsqm;
+        if (sortMode === "monthly") return a.monthly2p - b.monthly2p;
+        if (sortMode === "sqm") return b.sqm - a.sqm;
+        if (sortMode === "name") return a.name.localeCompare(b.name);
+        return a.distKm - b.distKm;
+      });
+    }
+
+    function formatPinLabel(p) {
+      const sh = CAT_STYLE[p.category].shape;
+      if (labelMode === "price") return `${sh} ¥${Math.round(p.monthly2p / 1000)}k`;
+      if (labelMode === "sqm") return `${sh} ${p.sqm.toFixed(0)}m²`;
+      if (labelMode === "ppsqm") return `${sh} ¥${(p.ppsqm / 1000).toFixed(1)}k/m²`;
+      return `${sh} ${p.short}`;
+    }
+
+    function renderMarkers() {
+      const filteredIds = new Set(getFilteredProps().map(p => p.id));
+      PROPERTIES.forEach(p => {
+        const st = CAT_STYLE[p.category];
+        const isSel = p.id === selectedId;
+        const visible = filteredIds.has(p.id);
+        const iconHtml = `<div class="fuk-pin ${isSel ? 'is-selected' : ''} ${!visible ? 'is-dimmed' : ''}" style="background:${st.color};color:#fff"><span>${formatPinLabel(p)}</span><span class="fuk-pin-tail" style="border-top-color:${st.color}"></span></div>`;
+        const icon = L.divIcon({ className: "", html: iconHtml, iconSize: [0, 0], iconAnchor: [0, 0] });
+
+        if (!markers.has(p.id)) {
+          const m = L.marker([p.displayLat || p.lat, p.displayLon || p.lon], { icon, zIndexOffset: isSel ? 1000 : 100 }).addTo(map);
+          m.bindTooltip(`
+            <div style="font-weight:700"><span style="color:${st.color}">${st.shape}</span> ${p.name}</div>
+            <div style="color:var(--muted-foreground);margin-top:2px">${p.operator} · ${p.layout} · <strong>${p.sqm} m²</strong></div>
+            <div style="margin-top:3px;font-family:monospace;font-weight:700">¥${p.monthly2p.toLocaleString()}/30d <span style="font-weight:400;color:var(--muted-foreground)">(¥${p.ppsqm.toLocaleString()}/m²)</span></div>
+            <div style="color:var(--muted-foreground);margin-top:2px">${p.furnishingTier} · ${p.station}</div>
+          `, { direction: "top", offset: [0, -30], className: "fuk-tip" });
+          m.on("click", () => {
+            selectProperty(p.id, false);
+            switchTab("inspector");
+          });
+          markers.set(p.id, m);
+        } else {
+          const m = markers.get(p.id);
+          m.setIcon(icon);
+          m.setZIndexOffset(isSel ? 1000 : (visible ? 200 : 50));
+        }
+      });
+    }
+
+    function renderDetail() {
+      const list = getFilteredProps();
+      const p = PROPERTIES.find(x => x.id === selectedId) || list[0] || PROPERTIES[0];
+      const idx = list.findIndex(x => x.id === p.id);
+      document.getElementById("propIndex").textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : `— / ${list.length}`;
+
+      const st = CAT_STYLE[p.category];
+      const deltaPct = Math.round(((p.ppsqm - 5663) / 5663) * 100);
+      const deltaHtml = p.id === "current"
+        ? `<span class="px-2 py-0.5 rounded-full font-semibold border" style="background:var(--background);border-color:var(--border);color:var(--muted-foreground)">Benchmark Quote</span>`
+        : deltaPct < 0
+          ? `<span class="px-2 py-0.5 rounded-full font-bold text-white" style="background:#059669">▼ ${Math.abs(deltaPct)}% cheaper / m²</span>`
+          : `<span class="px-2 py-0.5 rounded-full font-bold text-white" style="background:#d97706">▲ +${deltaPct}% / m² vs current</span>`;
+
+      const scoreBars = [1, 2, 3, 4, 5].map(n =>
+        `<span class="h-2 flex-1 rounded-full" style="background:${n <= p.furnishingScore ? st.color : 'var(--border)'}"></span>`
+      ).join("");
+      const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+
+      document.getElementById("detailCard").innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-bold text-white text-[11px]" style="background:${st.color}">${st.shape} ${st.label}</span>
+            ${deltaHtml}
+          </div>
+          <h3 class="text-base font-bold leading-snug">${p.name}</h3>
+          <div style="color:var(--muted-foreground)">${p.operator} · ${p.address}</div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-xl p-2.5 border" style="background:var(--background);border-color:var(--border)">
+            <div style="color:var(--muted-foreground)" class="text-[11px]">2p / 30 days</div>
+            <div class="font-bold text-sm font-mono tabular-nums mt-0.5">¥${p.monthly2p.toLocaleString()}</div>
+          </div>
+          <div class="rounded-xl p-2.5 border" style="background:var(--background);border-color:var(--border)">
+            <div style="color:var(--muted-foreground)" class="text-[11px]">Floor Area</div>
+            <div class="font-bold text-sm mt-0.5">${p.sqm} m²</div>
+            <div style="color:var(--muted-foreground)" class="text-[11px]">${p.layout}</div>
+          </div>
+          <div class="rounded-xl p-2.5 border" style="background:var(--background);border-color:var(--border)">
+            <div style="color:var(--muted-foreground)" class="text-[11px]">Rate / m²</div>
+            <div class="font-bold text-sm font-mono tabular-nums mt-0.5">¥${p.ppsqm.toLocaleString()}</div>
+            <div style="color:var(--muted-foreground)" class="text-[11px]">${p.distKm === 0 ? 'Current' : p.distKm.toFixed(1) + ' km away'}</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <span class="px-2 py-1 rounded-md border" style="background:var(--background);border-color:var(--border)">🚇 ${p.station}</span>
+          <span class="px-2 py-1 rounded-md border" style="background:var(--background);border-color:var(--border)">🏗 Built ${p.built}</span>
+          <span class="px-2 py-1 rounded-md border" style="background:var(--background);border-color:var(--border)">👥 Max ${p.guests}</span>
+          <span class="px-2 py-1 rounded-md border" style="background:var(--background);border-color:var(--border)">🐾 Pets: ${p.pets}</span>
+        </div>
+
+        <div class="p-3 rounded-xl border space-y-2" style="background:var(--background);border-color:var(--border)">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold">Furnishing Quality: ${p.furnishingTier}</span>
+            <span class="font-mono" style="color:var(--muted-foreground)">${p.furnishingScore}/5</span>
+          </div>
+          <div class="flex gap-1" aria-hidden="true">${scoreBars}</div>
+          <p class="leading-relaxed" style="color:var(--muted-foreground)">${p.furnishing}</p>
+        </div>
+
+        <div class="space-y-1.5 leading-relaxed">
+          <div><strong>Pricing:</strong> <span style="color:var(--muted-foreground)">${p.priceNote}</span></div>
+          <div><strong>Upfront / Cleaning:</strong> <span style="color:var(--muted-foreground)">${p.initialFees}</span></div>
+          <div><strong>Beds:</strong> <span style="color:var(--muted-foreground)">${p.beds}</span></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl border" style="background:var(--background);border-color:var(--border)">
+            <div class="font-bold mb-1" style="color:#059669">✓ Highlights</div>
+            <ul class="space-y-1 list-disc pl-3.5" style="color:var(--muted-foreground)">${p.pros.map(x => `<li>${x}</li>`).join("")}</ul>
+          </div>
+          <div class="p-2.5 rounded-xl border" style="background:var(--background);border-color:var(--border)">
+            <div class="font-bold mb-1" style="color:#d97706">! Watch-outs</div>
+            <ul class="space-y-1 list-disc pl-3.5" style="color:var(--muted-foreground)">${p.watchouts.map(x => `<li>${x}</li>`).join("")}</ul>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-lg font-semibold hover:opacity-90" style="background:var(--primary);color:var(--primary-foreground)">Open Listing ↗</a>
+          <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-lg border font-semibold" style="background:var(--background);border-color:var(--border)">Google Maps ↗</a>
+        </div>
+      `;
+    }
+
+    function renderList() {
+      const list = getFilteredProps();
+      document.getElementById("visibleCount").textContent = list.length;
+      const el = document.getElementById("panelList");
+      el.innerHTML = list.map(p => {
+        const isSel = p.id === selectedId;
+        const st = CAT_STYLE[p.category];
+        return `
+          <button data-id="${p.id}" class="list-item w-full text-left px-3.5 py-3 flex items-center justify-between gap-2.5 text-xs transition" style="background:${isSel ? 'var(--background)' : 'transparent'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shrink-0" style="background:${st.color}">${st.shape}</span>
+                <span class="font-bold truncate">${p.name}</span>
+              </div>
+              <div class="mt-1 truncate" style="color:var(--muted-foreground)">${p.sqm} m² · ${p.layout} · ${p.furnishingTier} · ${p.distKm.toFixed(1)} km</div>
+            </div>
+            <div class="text-right shrink-0 font-mono tabular-nums">
+              <div class="font-bold text-sm">¥${Math.round(p.monthly2p / 1000)}k</div>
+              <div style="color:var(--muted-foreground)">¥${p.ppsqm.toLocaleString()}/m²</div>
+            </div>
+          </button>
+        `;
+      }).join("");
+      el.querySelectorAll(".list-item").forEach(btn => {
+        btn.addEventListener("click", () => { selectProperty(btn.getAttribute("data-id"), true); switchTab("inspector"); });
+      });
+    }
+
+    function renderBarChart() {
+      const sorted = [...PROPERTIES].sort((a, b) => a.ppsqm - b.ppsqm);
+      const maxP = 8200, mpPct = (5663 / maxP) * 100, unfurnPct = (3375 / maxP) * 100;
+      document.getElementById("barChart").innerHTML = sorted.map(p => {
+        const wPct = Math.min(100, (p.ppsqm / maxP) * 100);
+        const st = CAT_STYLE[p.category];
+        const isSel = p.id === selectedId;
+        return `
+          <div data-id="${p.id}" class="bar-row cursor-pointer flex items-center gap-2.5 py-1 px-1.5 rounded-lg transition" style="background:${isSel ? 'var(--background)' : 'transparent'}">
+            <div class="w-[140px] sm:w-[205px] shrink-0 truncate font-medium flex items-center gap-1.5" title="${p.name}">
+              <span style="color:${st.color}" aria-hidden="true">${st.shape}</span>
+              <span class="truncate ${p.id === 'current' ? 'font-bold' : ''}">${p.short}</span>
+              <span style="color:var(--muted-foreground)" class="font-normal">(${p.sqm.toFixed(0)}m²)</span>
+            </div>
+            <div class="relative flex-1 h-5 rounded-md overflow-hidden border" style="background:var(--background);border-color:var(--border)">
+              <div class="h-full rounded-r-md" style="width:${wPct.toFixed(1)}%;background:${st.color}"></div>
+              <div class="absolute top-0 bottom-0 border-l-2 border-dashed pointer-events-none" style="left:${mpPct.toFixed(1)}%;border-color:#dc2626"></div>
+              <div class="absolute top-0 bottom-0 border-l-2 border-dotted pointer-events-none" style="left:${unfurnPct.toFixed(1)}%;border-color:#059669"></div>
+            </div>
+            <div class="w-[74px] shrink-0 text-right font-mono tabular-nums font-bold">¥${p.ppsqm.toLocaleString()}</div>
+          </div>
+        `;
+      }).join("");
+      document.querySelectorAll(".bar-row").forEach(r => r.addEventListener("click", () => { selectProperty(r.getAttribute("data-id"), true); switchTab("inspector"); }));
+    }
+
+    function renderTable() {
+      const list = getFilteredProps();
+      document.getElementById("compareBody").innerHTML = list.map(p => {
+        const st = CAT_STYLE[p.category];
+        const isSel = p.id === selectedId;
+        const gmaps = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+        return `
+          <tr data-id="${p.id}" class="tbl-row cursor-pointer ${isSel ? 'is-selected' : ''}">
+            <th scope="row" class="py-2.5 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${st.color}">${st.shape}</span>
+                <span>${p.name}</span>
+              </span>
+            </th>
+            <td class="py-2.5 px-3 whitespace-nowrap" style="color:var(--muted-foreground)">${p.operator}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums"><strong>${p.sqm} m²</strong> · ${p.layout}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums font-bold">¥${p.monthly2p.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums font-bold" style="color:${p.ppsqm < 4500 ? '#059669' : p.ppsqm > 5600 ? '#dc2626' : 'var(--foreground)'}">¥${p.ppsqm.toLocaleString()}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${p.furnishingTier} (${p.furnishingScore}/5)</td>
+            <td class="py-2.5 px-3 whitespace-nowrap" style="color:var(--muted-foreground)">${p.station} · ${p.distKm.toFixed(1)} km</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2">
+              <a href="${p.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline font-semibold" style="color:var(--link)">Listing</a>
+              <a href="${gmaps}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline" style="color:var(--muted-foreground)">Map</a>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      document.querySelectorAll(".tbl-row").forEach(tr => tr.addEventListener("click", () => {
+        selectProperty(tr.getAttribute("data-id"), true);
+        switchTab("inspector");
+        document.getElementById("leafletMap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }));
+    }
+
+    function switchTab(tab) {
+      const isInsp = tab === "inspector";
+      document.getElementById("panelInspector").classList.toggle("hidden", !isInsp);
+      document.getElementById("panelList").classList.toggle("hidden", isInsp);
+      document.getElementById("tabInspector").setAttribute("aria-selected", String(isInsp));
+      document.getElementById("tabList").setAttribute("aria-selected", String(!isInsp));
+      document.getElementById("tabInspector").style.borderBottomColor = isInsp ? "var(--primary)" : "transparent";
+      document.getElementById("tabInspector").style.color = isInsp ? "var(--foreground)" : "var(--muted-foreground)";
+      document.getElementById("tabList").style.borderBottomColor = !isInsp ? "var(--primary)" : "transparent";
+      document.getElementById("tabList").style.color = !isInsp ? "var(--foreground)" : "var(--muted-foreground)";
+    }
+
+    function selectProperty(id, fly) {
+      selectedId = id;
+      const p = PROPERTIES.find(x => x.id === id);
+      if (fly && p) map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 14), { duration: 0.55 });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderMarkers();
+      renderDetail();
+      renderList();
+      renderBarChart();
+      renderTable();
+    }
+
+    function syncFilterBtns() {
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        const active = b.getAttribute("data-filter") === activeFilter;
+        b.style.background = active ? "var(--primary)" : "var(--background)";
+        b.style.color = active ? "var(--primary-foreground)" : "var(--foreground)";
+        b.style.borderColor = active ? "var(--primary)" : "var(--border)";
+      });
+    }
+
+    // Event bindings
+    document.getElementById("tabInspector").addEventListener("click", () => switchTab("inspector"));
+    document.getElementById("tabList").addEventListener("click", () => switchTab("list"));
+    document.getElementById("prevProp").addEventListener("click", () => {
+      const list = getFilteredProps(), i = list.findIndex(x => x.id === selectedId);
+      if (list.length) selectProperty(list[(i - 1 + list.length) % list.length].id, true);
+    });
+    document.getElementById("nextProp").addEventListener("click", () => {
+      const list = getFilteredProps(), i = list.findIndex(x => x.id === selectedId);
+      if (list.length) selectProperty(list[(i + 1) % list.length].id, true);
+    });
+    document.getElementById("viewCentral").addEventListener("click", (e) => {
+      map.flyTo([33.5845, 130.3945], 14, { duration: 0.5 });
+      e.target.style.background = "var(--primary)"; e.target.style.color = "var(--primary-foreground)"; e.target.style.borderColor = "var(--primary)";
+      const o = document.getElementById("viewAll"); o.style.background = "transparent"; o.style.color = "var(--foreground)"; o.style.borderColor = "var(--border)";
+    });
+    document.getElementById("viewAll").addEventListener("click", (e) => {
+      map.fitBounds(L.latLngBounds(PROPERTIES.map(p => [p.lat, p.lon])).pad(0.12));
+      e.target.style.background = "var(--primary)"; e.target.style.color = "var(--primary-foreground)"; e.target.style.borderColor = "var(--primary)";
+      const o = document.getElementById("viewCentral"); o.style.background = "transparent"; o.style.color = "var(--foreground)"; o.style.borderColor = "var(--border)";
+    });
+    document.getElementById("toggleTransit").addEventListener("click", (e) => {
+      showTransit = !showTransit;
+      if (showTransit) transitGroup.addTo(map); else map.removeLayer(transitGroup);
+      e.target.textContent = `Subway: ${showTransit ? 'ON' : 'OFF'}`;
+    });
+    document.getElementById("toggleRings").addEventListener("click", (e) => {
+      showRings = !showRings;
+      if (showRings) ringsGroup.addTo(map); else map.removeLayer(ringsGroup);
+      e.target.textContent = `1–2 km Rings: ${showRings ? 'ON' : 'OFF'}`;
+    });
+    document.getElementById("basemapMode").addEventListener("change", (e) => {
+      map.removeLayer(activeBasemap);
+      activeBasemap = BASEMAPS[e.target.value].addTo(map);
+    });
+    document.querySelectorAll(".filter-btn").forEach(b => b.addEventListener("click", () => {
+      activeFilter = b.getAttribute("data-filter");
+      syncFilterBtns();
+      renderAll();
+    }));
+    document.getElementById("labelMode").addEventListener("change", (e) => { labelMode = e.target.value; renderMarkers(); });
+    document.getElementById("sortMode").addEventListener("change", (e) => { sortMode = e.target.value; renderList(); renderTable(); });
+    document.querySelectorAll(".compare-table thead th[data-sort]").forEach(th => th.addEventListener("click", () => {
+      sortMode = th.getAttribute("data-sort");
+      const sel = document.getElementById("sortMode");
+      if ([...sel.options].some(o => o.value === sortMode)) sel.value = sortMode;
+      renderList(); renderTable();
+    }));
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const next = cur ? (cur === "dark" ? "light" : "dark") : (sysDark ? "light" : "dark");
+      document.documentElement.setAttribute("data-theme", next);
+    });
+
+    switchTab("inspector");
+    syncFilterBtns();
+    renderAll();
+  </script>
+</body>
+</html>
