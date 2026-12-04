@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Fukuoka &gt;65 m² Furnished Housing Map &amp; Value Benchmark</title>
+  <title>Fukuoka &ge;60 m² Furnished Housing Map &amp; Value Benchmark</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -227,9 +227,9 @@
         <div class="flex flex-wrap items-center gap-2 text-xs font-medium" style="color:var(--muted-foreground)">
           <span>Fukuoka · Target Move-in: March 1, 2027</span>
           <span aria-hidden="true">·</span>
-          <span>14 GSI-Geocoded Listings · 2 Guests / 30d Normalized</span>
+          <span>22 GSI-Geocoded Listings (&ge;60 m² + Current) · 2 Guests / 30d Normalized</span>
         </div>
-        <h1 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">Fukuoka &gt;65 m² Furnished Housing Map &amp; Value Benchmark</h1>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">Fukuoka &ge;60 m² Furnished Housing Map &amp; Value Benchmark</h1>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <div class="px-3 py-1.5 rounded-lg border flex items-center gap-2" style="background:var(--card);border-color:var(--border)">
@@ -253,12 +253,20 @@
     <!-- Single-Row Filter & Controls Bar -->
     <section aria-label="Filters and map options" class="rounded-xl border px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs" style="background:var(--card);border-color:var(--border)">
       <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter properties">
-        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">All (14)</button>
-        <button data-filter="non-mp" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">★ Non-Modern-Projet (10)</button>
-        <button data-filter="mp" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">▲ Modern Projet (4)</button>
+        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">All (22)</button>
+        <button data-filter="non-mp" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">★ Non-Modern-Projet (16)</button>
+        <button data-filter="mp" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">▲ Modern Projet (6)</button>
         <button data-filter="value" class="filter-btn px-3 py-1.5 rounded-lg border font-semibold transition">Under ¥360k / mo</button>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
+        <label class="flex items-center gap-1.5 font-medium" style="color:var(--muted-foreground)">
+          Size:
+          <select id="sizeFilter" class="border rounded-lg px-2.5 py-1 text-xs font-medium" style="background:var(--background);color:var(--foreground);border-color:var(--border)">
+            <option value="all">All &ge;60 m² (22)</option>
+            <option value="gt65">&gt;65 m² only (14)</option>
+            <option value="60to65">60–65 m² only (9)</option>
+          </select>
+        </label>
         <label class="flex items-center gap-1.5 font-medium" style="color:var(--muted-foreground)">
           Pin label:
           <select id="labelMode" class="border rounded-lg px-2.5 py-1 text-xs font-medium" style="background:var(--background);color:var(--foreground);border-color:var(--border)">
@@ -296,7 +304,7 @@
         <div class="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color:var(--border)">
           <div class="flex flex-wrap items-center gap-1.5">
             <button id="viewCentral" class="px-2.5 py-1 rounded-lg border font-semibold" style="background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)">Central Focus</button>
-            <button id="viewAll" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">All Fukuoka (14)</button>
+            <button id="viewAll" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">All Fukuoka (22)</button>
             <button id="toggleTransit" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">Subway: ON</button>
             <button id="toggleRings" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color:var(--border)">1–2 km Rings: ON</button>
           </div>
@@ -310,7 +318,7 @@
           <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-medium">
             <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#059669">★</span>Best-Value Non-MP</span>
             <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#2563eb">◆</span>Upscale Non-MP</span>
-            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#d97706">▲</span>Modern Projet (&ge;65m²)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#d97706">▲</span>Modern Projet (&ge;60m²)</span>
             <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#dc2626">●</span>Current (47.4m²)</span>
             <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold text-white" style="background:#7c3aed">■</span>Outlying House</span>
           </div>
@@ -326,7 +334,7 @@
       <aside class="lg:col-span-5 xl:col-span-4 rounded-xl border overflow-hidden flex flex-col lg:h-[680px]" style="background:var(--card);border-color:var(--border)">
         <div class="grid grid-cols-2 border-b text-xs font-semibold" style="border-color:var(--border)" role="tablist">
           <button id="tabInspector" role="tab" aria-selected="true" class="py-2.5 px-3 border-b-2">Selected Property</button>
-          <button id="tabList" role="tab" aria-selected="false" class="py-2.5 px-3 border-b-2">Ranked List (<span id="visibleCount">14</span>)</button>
+          <button id="tabList" role="tab" aria-selected="false" class="py-2.5 px-3 border-b-2">Ranked List (<span id="visibleCount">22</span>)</button>
         </div>
         <div id="panelInspector" class="flex-1 min-h-0 flex flex-col text-xs">
           <div id="detailCard" class="p-4 flex-1 overflow-y-auto styled-scroll space-y-3"></div>
@@ -526,7 +534,7 @@
         id: "mp-yakuin-court", name: "MA 薬院court", short: "MA Yakuin",
         operator: "Modern Projet", isMP: true, category: "mp",
         address: "福岡市中央区薬院2丁目19-31", station: "Yakuin-odori Stn (8 min)",
-        lat: 33.582157, lon: 130.392410, sqm: 78.90, layout: "2LDK Maisonette", built: "May 2026",
+        lat: 33.582157, lon: 130.392410, displayLat: 33.5824, displayLon: 130.3904, sqm: 78.90, layout: "2LDK Maisonette", built: "May 2026",
         guests: 6, beds: "2 double beds", monthly2p: 508500,
         priceNote: "1–3m (2 guests): ¥15,000 rent + ¥300 admin + ¥1,100 util + ¥550 2nd guest = ¥16,950/d (3–7m: ¥486,000).",
         initialFees: "¥24,200–¥35,200 cleaning",
@@ -554,7 +562,7 @@
         id: "r-hakata-97", name: "Rマンスリー博多30 (2LDK 97m²)", short: "R-Hakata 97m²",
         operator: "Leading PM / 株式会社357", isMP: false, category: "upscale",
         address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata (7m) / Gofukumachi (7m)",
-        lat: 33.598179, lon: 130.402695, displayLat: 33.598179, displayLon: 130.3994, sqm: 97.00, layout: "2LDK", built: "Jan 2020",
+        lat: 33.598179, lon: 130.402695, displayLat: 33.5988, displayLon: 130.3988, sqm: 97.00, layout: "2LDK", built: "Jan 2020",
         guests: 10, beds: "2 double + 2 futons + sofa bed", monthly2p: 510000,
         priceNote: "¥510,000/30d with ¥0 initial on LIFULL HOME'S; Good Monthly lists 96.15 m² at ~¥585,900/30d for 2 guests.",
         initialFees: "¥0 on HOME'S (¥11k–¥22k on Good Monthly)",
@@ -568,7 +576,7 @@
         id: "r-hakata-65", name: "Rマンスリー博多30 (1LDK 65.85m²)", short: "R-Hakata 66m²",
         operator: "株式会社357", isMP: false, category: "upscale",
         address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata (7m) / Gofukumachi (7m)",
-        lat: 33.598179, lon: 130.402695, displayLat: 33.598179, displayLon: 130.4064,
+        lat: 33.598179, lon: 130.402695, displayLat: 33.5993, displayLon: 130.4066,
         sqm: 65.85, layout: "1LDK", built: "Jan 2020",
         guests: 8, beds: "Double, twin + sofa bed", monthly2p: 465900,
         priceNote: "¥420k rent + ¥21k util + ¥9.9k admin + ¥15k 2nd guest = ¥465,900/30d (same building as 97 m² unit).",
@@ -634,6 +642,122 @@
         pros: ["85.9 m² 4LDK detached house with 2 parking spots"],
         watchouts: ["¥561k/mo + ¥44k cleaning + guarantor required", "Far south suburban location (8+ km from Ropponmatsu)"],
         pets: "No", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1130582"
+      },
+      /* --- 60–65 m² Verified Additions --- */
+      {
+        id: "r-hakata-63", name: "Rマンスリー博多30 (1LDK 63.0m²)", short: "R-Hakata 63m²",
+        operator: "株式会社Leading PM", isMP: false, category: "upscale",
+        address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata Stn (8 min)",
+        lat: 33.598179, lon: 130.402695, displayLat: 33.5963, displayLon: 130.4054,
+        sqm: 63.00, layout: "1LDK", built: "Jan 2020",
+        guests: 8, beds: "2 double + 2 futons + sofa bed", monthly2p: 390000,
+        priceNote: "¥13,000/day (¥390k/30d) & ¥0 initial on LIFULL HOME'S Monthly. Confirm whether utilities (¥700/d) & 2nd-guest fee (¥500/d) apply.",
+        initialFees: "¥0 listed on HOME'S (confirm with operator)",
+        furnishing: "Hotel-grade luxury designer — dark charcoal accent walls, brown leather sofa, marble coffee table, 4-seat dark-wood dining set, lounge chairs.",
+        furnishingTier: "Luxury Designer", furnishingScore: 5,
+        pros: ["Top interior pick in the 60–65 m² band (4.5–5/5)", "¥76k–¥120k/mo less than the larger units in same building"],
+        watchouts: ["1LDK (only 1 closed bedroom)", "Verify if utilities/2nd-guest surcharges are extra"],
+        pets: "No", url: "https://monthly.homes.jp/room_type_id-000083000000050004"
+      },
+      {
+        id: "insignia-c", name: "インシグニア渡辺通り 303/403 (C-Type)", short: "Insignia C-Type",
+        operator: "株式会社UBIQS", isMP: false, category: "best",
+        address: "福岡市中央区高砂1丁目17-33", station: "Watanabe-dori Stn (6 min)",
+        lat: 33.580299, lon: 130.406998, displayLat: 33.5826, displayLon: 130.4114,
+        sqm: 60.97, layout: "1LDK", built: "May 2026",
+        guests: 5, beds: "2 double + 1 single mattress", monthly2p: 280500,
+        priceNote: "¥9,350/day ALL-IN (¥280.5k/30d): ¥0 admin, ¥0 utilities, ¥0 extra-guest fee up to 5. Oddly ¥10.5k/mo MORE than the larger 68.25 m² F-Type in same building!",
+        initialFees: "¥19,800 cleaning (min stay 1 month)",
+        furnishing: "Clean May 2026 build with warm 6-seat light-oak dining set and modern kitchen; NO sofa and 2nd double bed sits in main living room.",
+        furnishingTier: "Modern (No Sofa)", furnishingScore: 4,
+        pros: ["Brand-new May 2026 Chuo-ku condo, all-inclusive", "Backup if larger 68.25 m² F-Type is booked"],
+        watchouts: ["Costs ¥10.5k/mo MORE than the bigger 68.25 m² F-Type!", "No sofa & no pets"],
+        pets: "No", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1451703"
+      },
+      {
+        id: "espace-21", name: "エスパース21 (3LDK 65.0m²)", short: "Espace 21",
+        operator: "早川不動産 / エスパース建設", isMP: false, category: "best",
+        address: "福岡市博多区吉塚本町2-44", station: "JR Yoshizuka Stn (2 min! 1 stop to Hakata)",
+        lat: 33.604229, lon: 130.423935, sqm: 65.00, layout: "3LDK (2W+1J)", built: "Aug 1996",
+        guests: 6, beds: "Twin + sofa bed", monthly2p: 252300,
+        priceNote: "1–3m: ¥216k rent + ¥36.3k utilities = ¥252.3k/30d (¥0 extra-guest fee up to 3 guests! 3–7m: ¥243.3k; ¥200/d campaign on listing).",
+        initialFees: "¥28,600 (¥23.1k cleaning + ¥5.5k admin)",
+        furnishing: "Dated 1996 functional residential — honey-oak 4-seat dining table, small beige sofa, modest TV & older 2-burner kitchen.",
+        furnishingTier: "Dated Functional", furnishingScore: 3,
+        pros: ["¥252k/30d for full 65 m² 3LDK (no fee up to 3 guests)", "2-min walk to JR Yoshizuka (3 min to Hakata)"],
+        watchouts: ["Dated 1996 building & unpolished furnishings", "East of Hakata (4.8 km from Ropponmatsu)"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=26370"
+      },
+      {
+        id: "hakata-exe", name: "博多駅南メゾン■エグゼ (Livemax)", short: "Hakata Exe",
+        operator: "株式会社リブ・マックス / グッドステイ", isMP: false, category: "upscale",
+        address: "福岡市博多区博多駅南3丁目8-19", station: "Hakata Stn (14 min walk)",
+        lat: 33.581467, lon: 130.424820, sqm: 63.07, layout: "2LDK", built: "Mar 2023",
+        guests: 4, beds: "Semi-double + twin", monthly2p: 501600,
+        priceNote: "¥441k rent (util incl.) + ¥16.5k daily support/comp fees + ¥44.1k (+10% 2nd-guest fee!) = ¥501.6k/30d. Steep fees!",
+        initialFees: "¥45,000 (¥20k pack + ¥25k cleaning); min 30d",
+        furnishing: "Clean modern 2023 executive — grey/wood living-dining, dark-brown sofa, wood coffee table, 2-seat dining set, counter kitchen.",
+        furnishingTier: "Modern Executive", furnishingScore: 4,
+        pros: ["Newer Mar 2023 2LDK with clean modern living room", "Utilities included in base rent"],
+        watchouts: ["Very expensive ¥7,953/m² (+10% 2nd-guest fee)", "Free pocket Wi-Fi capped at 17GB; 14 min from Hakata"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=169956"
+      },
+      {
+        id: "mp-yakuin-2", name: "MP 薬院2丁目", short: "MP Yakuin 2",
+        operator: "Modern Projet", isMP: true, category: "mp",
+        address: "福岡市中央区薬院2丁目11-17", station: "Yakuin-odori Stn (7 min)",
+        lat: 33.581867, lon: 130.392654, displayLat: 33.5797, displayLon: 130.3944,
+        sqm: 60.52, layout: "3LDK", built: "Apr 2025",
+        guests: 5, beds: "Single bed(s)", monthly2p: 313500,
+        priceNote: "1–3m (2 guests): ¥8,500 rent + ¥300 admin + ¥1,100 util + ¥550 2nd guest = ¥10,450/d (3–7m: ¥300,750/30d).",
+        initialFees: "¥18,700–¥29,700 cleaning",
+        furnishing: "Standard practical MP — real photos show 3-seat brown faux-leather sofa, low table, 4-seat dark dining set, WCL + SCL.",
+        furnishingTier: "Standard (MP)", furnishingScore: 3,
+        pros: ["Built Apr 2025, pet-friendly, proper 3-seat sofa", "7-min walk to Yakuin-odori on Nanakuma Line"],
+        watchouts: ["Same price as larger 65.5 m² MA Ropponmatsu Hills", "One bedroom is tiny (2.6 jo); MP stacked fees"],
+        pets: "Yes (+¥5,500)", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1148572"
+      },
+      {
+        id: "mp-nishijin", name: "MA 西新クアルト", short: "MA Nishijin",
+        operator: "Modern Projet", isMP: true, category: "mp",
+        address: "福岡市早良区城西3丁目2-7", station: "Nishijin Stn (6 min · Airport Line)",
+        lat: 33.580517, lon: 130.361526, sqm: 61.07, layout: "2LDK", built: "Mar 2026",
+        guests: 5, beds: "2 semi-double beds", monthly2p: 358500,
+        priceNote: "1–3m (2 guests): ¥10,000 rent + ¥300 admin + ¥1,100 util + ¥550 2nd guest = ¥11,950/d (3–7m: ¥343,500/30d).",
+        initialFees: "¥15,400–¥26,400 cleaning",
+        furnishing: "Brand-new Mar 2026 RC shell w/ dishwasher & bathroom TV; sofa & dining included (pre-furniture empty photos only).",
+        furnishingTier: "New Spec (MP)", furnishingScore: 4,
+        pros: ["Dishwasher + bath TV + 2 semi-double beds + pet-friendly", "Lively Nishijin neighborhood (6 min to Airport Line)"],
+        watchouts: ["Pricey ¥5,870/m² (same price as 92.8 m² MP Daimyo!)", "Pre-furniture photos only — furniture quality unseen"],
+        pets: "Yes (+¥5,500)", url: "https://weeklyandmonthly.com/srch/?cm=v&id=1361981"
+      },
+      {
+        id: "amicus-2", name: "アミークス Ⅱ 203 (Daito Kentaku)", short: "Amicus II",
+        operator: "大東建託リーシング", isMP: false, category: "outlying",
+        address: "福岡市南区曰佐3丁目3-20", station: "Ijiri Stn (Bus 9m + Walk 10m)",
+        lat: 33.538433, lon: 130.438797, sqm: 63.86, layout: "2LDK", built: "Jan 2012",
+        guests: 3, beds: "1 folding single bed (add-ons extra)", monthly2p: 269329,
+        priceNote: "1–3m: ¥269,329/mo (incl. util & cleaning, ¥0 initial) is 1-GUEST BASE; adding 2nd guest + sofa/dining increases cost.",
+        initialFees: "¥0 exit cleaning (lump-sum upfront payment)",
+        furnishing: "Bare-bones move-in kit (folding bed, low table, 19\" TV); NO sofa or dining table included without paid add-ons.",
+        furnishingTier: "Bare-Bones Kit", furnishingScore: 2,
+        pros: ["¥0 cleaning/initial fees; utilities included"],
+        watchouts: ["1-guest price (2nd guest extra) + bare-bones folding bed/19\" TV", "Far south Minami-ku suburb (bus required, no elevator)"],
+        pets: "No", url: "https://www.good-monthly.com/detail/?bukken_no=315219"
+      },
+      {
+        id: "liberte", name: "リベルテ 202 / 203 (New Feb 2027)", short: "Liberte 202/203",
+        operator: "大東建託リーシング", isMP: false, category: "outlying",
+        address: "福岡市西区野方1丁目19-30", station: "Hashimoto Stn (16 min walk)",
+        lat: 33.558907, lon: 130.310150, sqm: 60.23, layout: "2LDK (WIC)", built: "Feb 2027 (Pre-build)",
+        guests: 3, beds: "1 folding single bed (add-ons extra)", monthly2p: 316129,
+        priceNote: "1–3m: ¥316,129/mo (incl. util & cleaning, ¥0 initial) is 1-GUEST BASE; ready Feb 2027 (fits March 1 move-in!).",
+        initialFees: "¥0 exit cleaning (lump-sum upfront payment)",
+        furnishing: "Pre-construction CG only; standard Daito Kentaku bare-bones kit (folding bed, low table, 19\" TV — sofa/dining are paid add-ons).",
+        furnishingTier: "Pre-Build / Bare", furnishingScore: 2,
+        pros: ["Brand-new Feb 2027 build (fits March 1 move-in) + PET-FRIENDLY", "¥0 cleaning/initial fees"],
+        watchouts: ["1-guest base price + bare-bones folding-bed furniture kit", "Far west Nishi-ku suburb (16 min walk to Hashimoto Stn)"],
+        pets: "Yes", url: "https://www.good-monthly.com/detail/?bukken_no=307635"
       }
     ];
 
@@ -647,8 +771,8 @@
       p.distKm = haversineKm(CURRENT_POS.lat, CURRENT_POS.lon, p.lat, p.lon);
     });
 
-    // Initialize Leaflet Map
-    const map = L.map("leafletMap", { zoomControl: true, scrollWheelZoom: true }).setView([33.5845, 130.3945], 14);
+    // Initialize Leaflet Map (framed on central Fukuoka including Nishijin to Hakata/Yoshizuka)
+    const map = L.map("leafletMap", { zoomControl: true, scrollWheelZoom: true }).setView([33.5865, 130.394], 13);
     L.control.scale({ metric: true, imperial: false }).addTo(map);
 
     const BASEMAPS = {
@@ -693,6 +817,7 @@
 
     // State
     let activeFilter = "all";
+    let sizeFilter = "all";
     let labelMode = "price";
     let sortMode = "ppsqm";
     let selectedId = "insignia";
@@ -702,9 +827,11 @@
 
     function getFilteredProps() {
       const arr = PROPERTIES.filter(p => {
-        if (activeFilter === "non-mp") return !p.isMP;
-        if (activeFilter === "mp") return p.isMP;
-        if (activeFilter === "value") return p.monthly2p <= 360000;
+        if (activeFilter === "non-mp" && p.isMP) return false;
+        if (activeFilter === "mp" && !p.isMP) return false;
+        if (activeFilter === "value" && p.monthly2p > 360000) return false;
+        if (sizeFilter === "gt65" && p.id !== "current" && p.sqm <= 65) return false;
+        if (sizeFilter === "60to65" && p.id !== "current" && (p.sqm < 60 || p.sqm > 65)) return false;
         return true;
       });
       return arr.sort((a, b) => {
@@ -868,7 +995,7 @@
     }
 
     function renderBarChart() {
-      const sorted = [...PROPERTIES].sort((a, b) => a.ppsqm - b.ppsqm);
+      const sorted = getFilteredProps().sort((a, b) => a.ppsqm - b.ppsqm);
       const maxP = 8200, mpPct = (5663 / maxP) * 100, unfurnPct = (3375 / maxP) * 100;
       document.getElementById("barChart").innerHTML = sorted.map(p => {
         const wPct = Math.min(100, (p.ppsqm / maxP) * 100);
@@ -975,7 +1102,7 @@
       if (list.length) selectProperty(list[(i + 1) % list.length].id, true);
     });
     document.getElementById("viewCentral").addEventListener("click", (e) => {
-      map.flyTo([33.5845, 130.3945], 14, { duration: 0.5 });
+      map.flyTo([33.5865, 130.394], 13, { duration: 0.5 });
       e.target.style.background = "var(--primary)"; e.target.style.color = "var(--primary-foreground)"; e.target.style.borderColor = "var(--primary)";
       const o = document.getElementById("viewAll"); o.style.background = "transparent"; o.style.color = "var(--foreground)"; o.style.borderColor = "var(--border)";
     });
@@ -1003,6 +1130,10 @@
       syncFilterBtns();
       renderAll();
     }));
+    document.getElementById("sizeFilter").addEventListener("change", (e) => {
+      sizeFilter = e.target.value;
+      renderAll();
+    });
     document.getElementById("labelMode").addEventListener("change", (e) => { labelMode = e.target.value; renderMarkers(); });
     document.getElementById("sortMode").addEventListener("change", (e) => { sortMode = e.target.value; renderList(); renderTable(); });
     document.querySelectorAll(".compare-table thead th[data-sort]").forEach(th => th.addEventListener("click", () => {
