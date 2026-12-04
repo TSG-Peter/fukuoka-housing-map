@@ -328,12 +328,15 @@
           <button id="tabInspector" role="tab" aria-selected="true" class="py-2.5 px-3 border-b-2">Selected Property</button>
           <button id="tabList" role="tab" aria-selected="false" class="py-2.5 px-3 border-b-2">Ranked List (<span id="visibleCount">14</span>)</button>
         </div>
-        <div id="panelInspector" class="p-4 flex-1 overflow-y-auto styled-scroll flex flex-col justify-between gap-4 text-xs">
-          <div id="detailCard" class="space-y-3.5"></div>
-          <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color:var(--border)">
-            <button id="prevProp" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color:var(--border)">← Previous</button>
-            <span id="propIndex" class="font-mono tabular-nums" style="color:var(--muted-foreground)">1 / 14</span>
-            <button id="nextProp" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color:var(--border)">Next →</button>
+        <div id="panelInspector" class="flex-1 min-h-0 flex flex-col text-xs">
+          <div id="detailCard" class="p-4 flex-1 overflow-y-auto styled-scroll space-y-3"></div>
+          <div class="px-4 py-2.5 border-t space-y-2 shrink-0" style="border-color:var(--border);background:var(--card)">
+            <div id="detailActions" class="flex gap-2"></div>
+            <div class="flex items-center justify-between gap-2">
+              <button id="prevProp" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color:var(--border)">← Previous</button>
+              <span id="propIndex" class="font-mono tabular-nums" style="color:var(--muted-foreground)">1 / 14</span>
+              <button id="nextProp" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color:var(--border)">Next →</button>
+            </div>
           </div>
         </div>
         <div id="panelList" class="hidden flex-1 overflow-y-auto styled-scroll divide-y" style="border-color:var(--border)"></div>
@@ -551,7 +554,7 @@
         id: "r-hakata-97", name: "Rマンスリー博多30 (2LDK 97m²)", short: "R-Hakata 97m²",
         operator: "Leading PM / 株式会社357", isMP: false, category: "upscale",
         address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata (7m) / Gofukumachi (7m)",
-        lat: 33.598179, lon: 130.402695, sqm: 97.00, layout: "2LDK", built: "Jan 2020",
+        lat: 33.598179, lon: 130.402695, displayLat: 33.598179, displayLon: 130.3994, sqm: 97.00, layout: "2LDK", built: "Jan 2020",
         guests: 10, beds: "2 double + 2 futons + sofa bed", monthly2p: 510000,
         priceNote: "¥510,000/30d with ¥0 initial on LIFULL HOME'S; Good Monthly lists 96.15 m² at ~¥585,900/30d for 2 guests.",
         initialFees: "¥0 on HOME'S (¥11k–¥22k on Good Monthly)",
@@ -565,7 +568,7 @@
         id: "r-hakata-65", name: "Rマンスリー博多30 (1LDK 65.85m²)", short: "R-Hakata 66m²",
         operator: "株式会社357", isMP: false, category: "upscale",
         address: "福岡市博多区古門戸町8-8", station: "Nakasu-Kawabata (7m) / Gofukumachi (7m)",
-        lat: 33.598179, lon: 130.402695, displayLat: 33.59855, displayLon: 130.40410,
+        lat: 33.598179, lon: 130.402695, displayLat: 33.598179, displayLon: 130.4064,
         sqm: 65.85, layout: "1LDK", built: "Jan 2020",
         guests: 8, beds: "Double, twin + sofa bed", monthly2p: 465900,
         priceNote: "¥420k rent + ¥21k util + ¥9.9k admin + ¥15k 2nd guest = ¥465,900/30d (same building as 97 m² unit).",
@@ -829,11 +832,10 @@
             <ul class="space-y-1 list-disc pl-3.5" style="color:var(--muted-foreground)">${p.watchouts.map(x => `<li>${x}</li>`).join("")}</ul>
           </div>
         </div>
-
-        <div class="flex gap-2 pt-1">
-          <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-lg font-semibold hover:opacity-90" style="background:var(--primary);color:var(--primary-foreground)">Open Listing ↗</a>
-          <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-lg border font-semibold" style="background:var(--background);border-color:var(--border)">Google Maps ↗</a>
-        </div>
+      `;
+      document.getElementById("detailActions").innerHTML = `
+        <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-lg font-semibold hover:opacity-90" style="background:var(--primary);color:var(--primary-foreground)">Open Listing ↗</a>
+        <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-lg border font-semibold" style="background:var(--background);border-color:var(--border)">Google Maps ↗</a>
       `;
     }
 
@@ -899,19 +901,19 @@
         const gmaps = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
         return `
           <tr data-id="${p.id}" class="tbl-row cursor-pointer ${isSel ? 'is-selected' : ''}">
-            <th scope="row" class="py-2.5 px-3 whitespace-nowrap">
+            <th scope="row" class="py-2.5 px-2.5 max-w-[220px]">
               <span class="inline-flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${st.color}">${st.shape}</span>
-                <span>${p.name}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shrink-0" style="background:${st.color}">${st.shape}</span>
+                <span class="leading-snug">${p.name}</span>
               </span>
             </th>
-            <td class="py-2.5 px-3 whitespace-nowrap" style="color:var(--muted-foreground)">${p.operator}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums"><strong>${p.sqm} m²</strong> · ${p.layout}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums font-bold">¥${p.monthly2p.toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono tabular-nums font-bold" style="color:${p.ppsqm < 4500 ? '#059669' : p.ppsqm > 5600 ? '#dc2626' : 'var(--foreground)'}">¥${p.ppsqm.toLocaleString()}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${p.furnishingTier} (${p.furnishingScore}/5)</td>
-            <td class="py-2.5 px-3 whitespace-nowrap" style="color:var(--muted-foreground)">${p.station} · ${p.distKm.toFixed(1)} km</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2">
+            <td class="py-2.5 px-2.5" style="color:var(--muted-foreground)">${p.operator}</td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap font-mono tabular-nums"><strong>${p.sqm} m²</strong><div class="text-[11px]" style="color:var(--muted-foreground)">${p.layout}</div></td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap font-mono tabular-nums font-bold">¥${p.monthly2p.toLocaleString()}</td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap font-mono tabular-nums font-bold" style="color:${p.ppsqm < 4500 ? '#059669' : p.ppsqm > 5600 ? '#dc2626' : 'var(--foreground)'}">¥${p.ppsqm.toLocaleString()}</td>
+            <td class="py-2.5 px-2.5">${p.furnishingTier} <span style="color:var(--muted-foreground)">(${p.furnishingScore}/5)</span></td>
+            <td class="py-2.5 px-2.5" style="color:var(--muted-foreground)">${p.station} · ${p.distKm.toFixed(1)} km</td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap space-x-2">
               <a href="${p.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline font-semibold" style="color:var(--link)">Listing</a>
               <a href="${gmaps}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline" style="color:var(--muted-foreground)">Map</a>
             </td>
